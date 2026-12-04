@@ -1,4 +1,4 @@
-namespace Rozetka.Api
+namespace Rozetka.Domain.Entities
 {
     public class WeatherForecast
     {
