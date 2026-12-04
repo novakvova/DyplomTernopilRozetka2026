@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Rozetka.Api.Contracts;
+using Rozetka.Application.Weather;
 
 namespace Rozetka.Api.Controllers
 {
@@ -6,21 +8,18 @@ namespace Rozetka.Api.Controllers
     [Route("[controller]")]
     public class WeatherForecastController : ControllerBase
     {
-        private static readonly string[] Summaries =
-        [
-            "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-        ];
+        private readonly IWeatherForecastService _weatherService;
+
+        public WeatherForecastController(IWeatherForecastService weatherService)
+        {
+            _weatherService = weatherService;
+        }
 
         [HttpGet]
-        public IEnumerable<WeatherForecast> Get()
+        public async Task<ActionResult<IEnumerable<WeatherForecastResponse>>> Get(CancellationToken cancellationToken)
         {
-            return Enumerable.Range(1, 5).Select(index => new WeatherForecast
-            {
-                Date = DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-                TemperatureC = Random.Shared.Next(-20, 55),
-                Summary = Summaries[Random.Shared.Next(Summaries.Length)]
-            })
-            .ToArray();
+            var forecasts = await _weatherService.GetNextDaysAsync(5, cancellationToken);
+            return Ok(forecasts.Select(WeatherForecastResponse.From).ToArray());
         }
     }
 }

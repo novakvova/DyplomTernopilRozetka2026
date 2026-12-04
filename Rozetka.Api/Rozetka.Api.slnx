@@ -1,3 +1,6 @@
 <Solution>
   <Project Path="Rozetka.Api/Rozetka.Api.csproj" />
+  <Project Path="Rozetka.Application/Rozetka.Application.csproj" />
+  <Project Path="Rozetka.Domain/Rozetka.Domain.csproj" />
+  <Project Path="Rozetka.Infrastructure/Rozetka.Infrastructure.csproj" />
 </Solution>
