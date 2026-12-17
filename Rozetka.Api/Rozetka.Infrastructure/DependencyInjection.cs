@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Rozetka.Application.Catalog;
 using Rozetka.Application.Weather;
+using Rozetka.Infrastructure.Catalog;
 using Rozetka.Infrastructure.Identity;
 using Rozetka.Infrastructure.Persistence;
 using Rozetka.Infrastructure.Weather;
@@ -17,6 +19,8 @@ namespace Rozetka.Infrastructure
         public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
         {
             services.AddSingleton<IWeatherForecastProvider, RandomWeatherForecastProvider>();
+            services.AddScoped<ICategoryRepository, CategoryRepository>();
+            services.AddScoped<IProductRepository, ProductRepository>();
 
             var connectionString = configuration.GetConnectionString(ConnectionStringName);
             if (string.IsNullOrWhiteSpace(connectionString))

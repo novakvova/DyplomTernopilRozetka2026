@@ -21,7 +21,14 @@ namespace Rozetka.Infrastructure.Persistence
             var sp = scope.ServiceProvider;
 
             var db = sp.GetRequiredService<ApplicationDbContext>();
-            await db.Database.MigrateAsync(cancellationToken);
+            if (db.Database.IsRelational())
+            {
+                await db.Database.MigrateAsync(cancellationToken);
+            }
+            else
+            {
+                await db.Database.EnsureCreatedAsync(cancellationToken);
+            }
 
             await SeedRolesAsync(sp.GetRequiredService<RoleManager<ApplicationRole>>());
 

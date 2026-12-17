@@ -1,6 +1,40 @@
 @Rozetka.Api_HostAddress = http://localhost:5190
 
-GET {{Rozetka.Api_HostAddress}}/weatherforecast/
+### OpenAPI / Swagger spec
+GET {{Rozetka.Api_HostAddress}}/swagger/v1/swagger.json
 Accept: application/json
 
-###
+### List categories
+GET {{Rozetka.Api_HostAddress}}/api/categories
+Accept: application/json
+
+### Create category (requires Admin auth cookie)
+POST {{Rozetka.Api_HostAddress}}/api/categories
+Content-Type: application/json
+
+{
+  "name": "Laptops",
+  "description": "Portable computers and ultrabooks"
+}
+
+### Search products
+GET {{Rozetka.Api_HostAddress}}/api/products?search=laptop&minPrice=500&maxPrice=3000&inStockOnly=true&sortBy=PriceAsc&page=1&pageSize=20
+Accept: application/json
+
+### Create product (requires Admin auth cookie)
+POST {{Rozetka.Api_HostAddress}}/api/products
+Content-Type: application/json
+
+{
+  "name": "ThinkPad X1 Carbon",
+  "description": "14-inch business ultrabook",
+  "price": 1799.99,
+  "stockQuantity": 15,
+  "imageUrl": "https://example.com/images/x1-carbon.jpg",
+  "isActive": true,
+  "categoryId": 1
+}
+
+### Weather forecast (template health check)
+GET {{Rozetka.Api_HostAddress}}/weatherforecast/
+Accept: application/json
