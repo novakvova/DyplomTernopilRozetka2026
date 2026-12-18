@@ -1,6 +1,5 @@
-using System.Reflection;
 using System.Text.Json.Serialization;
-using Microsoft.OpenApi;
+using Rozetka.Api;
 using Rozetka.Api.Middleware;
 using Rozetka.Application;
 using Rozetka.Infrastructure;
@@ -14,26 +13,12 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(options =>
-{
-    options.SwaggerDoc("v1", new OpenApiInfo
-    {
-        Title = "Rozetka API",
-        Version = "v1",
-        Description = "Backend REST API for the Rozetka e-commerce application (Catalog, Identity, and Admin operations)."
-    });
-
-    var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
-    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
-    if (File.Exists(xmlPath))
-    {
-        options.IncludeXmlComments(xmlPath);
-    }
-});
-
+builder.Services.AddApiSwagger();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+// After AddInfrastructure: AddIdentity sets the cookie scheme, JWT must override it.
+builder.Services.AddApiAuthentication(builder.Configuration);
+builder.Services.AddApiCors(builder.Configuration);
 
 var app = builder.Build();
 
@@ -55,6 +40,8 @@ if (swaggerEnabled)
 
     app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
 }
+
+app.UseCors(Rozetka.Api.DependencyInjection.ClientCorsPolicy);
 
 app.UseAuthentication();
 app.UseAuthorization();

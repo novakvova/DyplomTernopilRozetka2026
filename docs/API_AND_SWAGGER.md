@@ -7,7 +7,7 @@ Swagger is configured in `Rozetka.Api/Program.cs` using **Swashbuckle.AspNetCore
 - **Swagger UI:** `http://localhost:5190/swagger`
 - **OpenAPI Specification:** `http://localhost:5190/swagger/v1/swagger.json`
 - **Availability:** Enabled automatically in `Development` environment. To enable it in other environments, set `"Swagger": { "Enabled": true }` in configuration.
-- **Teammate Auth Endpoints:** Any Login / Register / Account controllers added by teammates will automatically appear in Swagger UI alongside the Catalog endpoints. Because the app uses ASP.NET Core Identity cookie authentication, signing in via the Login endpoint in Swagger UI automatically sends the session cookie on subsequent Swagger requests.
+- **Authorize button:** call `POST /api/account/login` (or `register`), copy `token` from the response, click **Authorize** and paste it (without the word `Bearer`). Swagger then sends `Authorization: Bearer {token}` with every request.
 
 ## Authorization & Roles
 
@@ -15,7 +15,9 @@ The project uses roles defined in `Rozetka.Domain.Security.Roles`:
 - **Public (`[AllowAnonymous]`)**: Read-only browsing of categories and active products.
 - **Admin (`[Authorize(Roles = Roles.Admin)]`)**: Create, update, stock updates, delete operations, and viewing inactive products (`includeInactive=true`).
 - **Buyer (`Roles.Buyer`)**: Can browse the catalog; receives `403 Forbidden` on Admin endpoints.
-- **Unauthenticated**: Receives `401 Unauthorized` on protected endpoints (configured in `DependencyInjection.cs` so API responses never redirect to an HTML login page).
+- **Unauthenticated**: Receives `401 Unauthorized` on protected endpoints.
+
+Authentication is **JWT Bearer** (configured in `Rozetka.Api/DependencyInjection.cs`). The token carries the claims `id`, `email`, `name`, `image` and `roles` (one per role), is signed with `Jwt:Key` (`appsettings.json`; override with the env var `Jwt__Key` in deployment) and lives `Jwt:AccessTokenLifetimeMinutes` (7 days by default).
 
 ## Standardized Error Responses
 
@@ -25,8 +27,41 @@ The project uses roles defined in `Rozetka.Domain.Security.Roles`:
 | --- | --- | --- |
 | `DomainValidationException` | `400 Bad Request` | Invalid field values, invalid price range, or deleting a non-empty category |
 | `EntityNotFoundException` | `404 Not Found` | Requested category or product does not exist (or is inactive for non-admins) |
-| `DuplicateEntityException` | `409 Conflict` | Category or product slug already exists |
+| `DuplicateEntityException` | `409 Conflict` | Category or product slug already exists, or the email is already registered |
+| `AuthenticationFailedException` | `401 Unauthorized` | Wrong email/password, account locked after 5 failed attempts, or Google rejected the token |
+| `AccountBlockedException` | `403 Forbidden` | The account is blocked by an admin |
+| `ExternalServiceException` | `503 Service Unavailable` | The password reset email could not be sent |
 | Unhandled `Exception` | `500 Internal Server Error` | Unexpected server error (logged with request method and path) |
+
+---
+
+## Account API (`/api/account`)
+
+| Method | Route | Access | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/account/register` | Public | Register a buyer; returns `{ token, expiresAtUtc }` |
+| `POST` | `/api/account/login` | Public | Sign in with email and password; 5 wrong passwords lock the account for 15 minutes |
+| `POST` | `/api/account/google-login` | Public | Sign in with a Google OAuth **access token** (`{ "token": "..." }`); the first sign-in creates a buyer, an existing account with the same verified email gets Google linked |
+| `POST` | `/api/account/forgot-password` | Public | Email a reset link `{ClientUrl}/reset-password?email=...&token=...`; same answer for unknown emails |
+| `POST` | `/api/account/reset-password` | Public | Set a new password with `email` and `token` from the link (valid 3 hours) |
+| `GET` | `/api/account/profile` | Signed in | Current user's profile (`id`, `email`, names, phone, `avatarUrl`, `emailConfirmed`, `createdAtUtc`, `roles`) |
+| `PUT` | `/api/account/profile` | Signed in | Update `firstName`, `lastName`, `phoneNumber` |
+
+Password rules (register and reset): 8–100 characters with an uppercase and a lowercase Latin letter, a digit and a special character. Validation errors come back as `ValidationProblemDetails` (`400`) with Ukrainian messages.
+
+### Configuration
+
+| Key | Where | Purpose |
+| --- | --- | --- |
+| `Jwt:Key` | `appsettings.json`; env `Jwt__Key` in deployment | Signing key, at least 32 bytes. Startup fails without it. The value in the public repo is for development only |
+| `Jwt:Issuer`, `Jwt:Audience`, `Jwt:AccessTokenLifetimeMinutes` | `appsettings.json` | Token settings |
+| `Google:ClientId` | `appsettings.json` | Optional. When set, Google access tokens must be issued to this client |
+| `Smtp:Host`, `Smtp:Port`, `Smtp:UseSsl`, `Smtp:From`, `Smtp:DisplayName` | `appsettings.json` / user-secrets | Mail server for reset emails |
+| `Smtp:UserName`, `Smtp:Password` | user-secrets / env | SMTP credentials |
+| `ClientUrl` | `appsettings.json` | React client address used in the reset link |
+| `Cors:AllowedOrigins` | `appsettings.json` | Origins allowed to call the API from a browser |
+
+Without `Smtp:Host` in Development the reset link is written to the API log instead of being emailed.
 
 ---
 

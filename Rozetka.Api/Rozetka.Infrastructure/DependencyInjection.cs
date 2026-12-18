@@ -1,11 +1,13 @@
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Rozetka.Application.Account;
 using Rozetka.Application.Catalog;
 using Rozetka.Application.Weather;
+using Rozetka.Infrastructure.Authentication;
 using Rozetka.Infrastructure.Catalog;
+using Rozetka.Infrastructure.Email;
 using Rozetka.Infrastructure.Identity;
 using Rozetka.Infrastructure.Persistence;
 using Rozetka.Infrastructure.Weather;
@@ -35,24 +37,26 @@ namespace Rozetka.Infrastructure
             services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
                 {
                     options.User.RequireUniqueEmail = true;
+                    // Lock the account for a while after repeated wrong passwords.
+                    options.Lockout.MaxFailedAccessAttempts = 5;
+                    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+                    options.Lockout.AllowedForNewUsers = true;
                 })
                 .AddEntityFrameworkStores<ApplicationDbContext>()
                 .AddDefaultTokenProviders();
 
-            // This is an API: answer 401/403 instead of redirecting to a login page that does not exist.
-            services.ConfigureApplicationCookie(options =>
-            {
-                options.Events.OnRedirectToLogin = context =>
-                {
-                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                    return Task.CompletedTask;
-                };
-                options.Events.OnRedirectToAccessDenied = context =>
-                {
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                    return Task.CompletedTask;
-                };
-            });
+            // Password reset links stay valid for 3 hours.
+            services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(3));
+
+            // Accounts: identity store, JWT, Google, email.
+            services.AddSingleton(TimeProvider.System);
+            services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+            services.Configure<GoogleAuthOptions>(configuration.GetSection(GoogleAuthOptions.SectionName));
+            services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
+            services.AddScoped<IUserAccountStore, UserAccountStore>();
+            services.AddSingleton<IAccessTokenGenerator, JwtAccessTokenGenerator>();
+            services.AddHttpClient<IGoogleAuthProvider, GoogleAuthProvider>();
+            services.AddScoped<IAccountEmailSender, AccountEmailSender>();
 
             services.AddHostedService<DbInitializerHostedService>();
 

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Rozetka.Application.Common;
 using Rozetka.Domain.Exceptions;
 
 namespace Rozetka.Api.Middleware
@@ -31,6 +32,19 @@ namespace Rozetka.Api.Middleware
             catch (DuplicateEntityException ex)
             {
                 await WriteProblemDetailsAsync(context, StatusCodes.Status409Conflict, "Conflict", ex.Message);
+            }
+            catch (AuthenticationFailedException ex)
+            {
+                await WriteProblemDetailsAsync(context, StatusCodes.Status401Unauthorized, "Unauthorized", ex.Message);
+            }
+            catch (AccountBlockedException ex)
+            {
+                await WriteProblemDetailsAsync(context, StatusCodes.Status403Forbidden, "Forbidden", ex.Message);
+            }
+            catch (ExternalServiceException ex)
+            {
+                _logger.LogError(ex, "External service failure while processing {Method} {Path}", context.Request.Method, context.Request.Path);
+                await WriteProblemDetailsAsync(context, StatusCodes.Status503ServiceUnavailable, "Service Unavailable", ex.Message);
             }
             catch (Exception ex)
             {
