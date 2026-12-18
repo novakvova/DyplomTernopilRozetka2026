@@ -1,6 +1,108 @@
 @Rozetka.Api_HostAddress = http://localhost:5190
 
+### OpenAPI / Swagger spec
+GET {{Rozetka.Api_HostAddress}}/swagger/v1/swagger.json
+Accept: application/json
+
+### List categories
+GET {{Rozetka.Api_HostAddress}}/api/categories
+Accept: application/json
+
+### Create category (requires an Admin JWT: Authorization: Bearer ...)
+POST {{Rozetka.Api_HostAddress}}/api/categories
+Content-Type: application/json
+
+{
+  "name": "Laptops",
+  "description": "Portable computers and ultrabooks"
+}
+
+### Search products
+GET {{Rozetka.Api_HostAddress}}/api/products?search=laptop&minPrice=500&maxPrice=3000&inStockOnly=true&sortBy=PriceAsc&page=1&pageSize=20
+Accept: application/json
+
+### Create product (requires an Admin JWT: Authorization: Bearer ...)
+POST {{Rozetka.Api_HostAddress}}/api/products
+Content-Type: application/json
+
+{
+  "name": "ThinkPad X1 Carbon",
+  "description": "14-inch business ultrabook",
+  "price": 1799.99,
+  "stockQuantity": 15,
+  "imageUrl": "https://example.com/images/x1-carbon.jpg",
+  "isActive": true,
+  "categoryId": 1
+}
+
+### Weather forecast (template health check)
 GET {{Rozetka.Api_HostAddress}}/weatherforecast/
 Accept: application/json
 
-###
+### ---------- Account ----------
+# Register returns { token, expiresAtUtc }. Paste the token into @token below.
+@token = paste-token-here
+
+### Register a buyer
+POST {{Rozetka.Api_HostAddress}}/api/account/register
+Content-Type: application/json
+
+{
+  "firstName": "Олена",
+  "lastName": "Петренко",
+  "email": "olena@example.com",
+  "phoneNumber": "+380501112233",
+  "password": "Secret#123",
+  "confirmPassword": "Secret#123"
+}
+
+### Login
+POST {{Rozetka.Api_HostAddress}}/api/account/login
+Content-Type: application/json
+
+{
+  "email": "olena@example.com",
+  "password": "Secret#123"
+}
+
+### Login with Google (access token from the React client)
+POST {{Rozetka.Api_HostAddress}}/api/account/google-login
+Content-Type: application/json
+
+{
+  "token": "google-access-token"
+}
+
+### Forgot password (without SMTP in Development the link is written to the API log)
+POST {{Rozetka.Api_HostAddress}}/api/account/forgot-password
+Content-Type: application/json
+
+{
+  "email": "olena@example.com"
+}
+
+### Reset password (email and token come from the link)
+POST {{Rozetka.Api_HostAddress}}/api/account/reset-password
+Content-Type: application/json
+
+{
+  "email": "olena@example.com",
+  "token": "token-from-link",
+  "password": "NewSecret#456",
+  "confirmPassword": "NewSecret#456"
+}
+
+### Profile
+GET {{Rozetka.Api_HostAddress}}/api/account/profile
+Authorization: Bearer {{token}}
+
+### Update profile
+PUT {{Rozetka.Api_HostAddress}}/api/account/profile
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "firstName": "Олена",
+  "lastName": "Коваль",
+  "phoneNumber": "+380501112233"
+}

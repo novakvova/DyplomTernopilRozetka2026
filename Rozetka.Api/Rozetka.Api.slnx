@@ -3,4 +3,6 @@
   <Project Path="Rozetka.Application/Rozetka.Application.csproj" />
   <Project Path="Rozetka.Domain/Rozetka.Domain.csproj" />
   <Project Path="Rozetka.Infrastructure/Rozetka.Infrastructure.csproj" />
+  <Project Path="Rozetka.UnitTests/Rozetka.UnitTests.csproj" />
+  <Project Path="Rozetka.IntegrationTests/Rozetka.IntegrationTests.csproj" />
 </Solution>
